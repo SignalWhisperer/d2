@@ -15,7 +15,7 @@ import (
 	"oss.terrastruct.com/d2/lib/log"
 )
 
-func fmtCmd(ctx context.Context, ms *xmain.State, check bool) (err error) {
+func fmtCmd(ctx context.Context, ms *xmain.State, check bool, overwrite bool) (err error) {
 	defer xdefer.Errorf(&err, "failed to fmt")
 
 	ms.Opts = xmain.NewOpts(ms.Env, ms.Opts.Flags.Args()[1:])
@@ -26,12 +26,15 @@ func fmtCmd(ctx context.Context, ms *xmain.State, check bool) (err error) {
 	unformattedCount := 0
 
 	for _, inputPath := range ms.Opts.Args {
+		echo := true
+
 		if inputPath != "-" {
 			inputPath = ms.AbsPath(inputPath)
 			d, err := os.Stat(inputPath)
 			if err == nil && d.IsDir() {
 				inputPath = filepath.Join(inputPath, "index.d2")
 			}
+			echo = !overwrite
 		}
 
 		input, err := ms.ReadPath(inputPath)
@@ -45,14 +48,18 @@ func fmtCmd(ctx context.Context, ms *xmain.State, check bool) (err error) {
 		}
 
 		output := []byte(d2format.Format(m))
-		if !bytes.Equal(output, input) {
-			if check {
-				unformattedCount += 1
-				log.Warn(ctx, inputPath)
-			} else {
-				if err := ms.WritePath(inputPath, output); err != nil {
-					return err
-				}
+		different := !bytes.Equal(output, input)
+
+		if check && different {
+			unformattedCount += 1
+			log.Warn(ctx, inputPath)
+		} else if echo {
+			if err := ms.WritePath("-", output); err != nil {
+				return err
+			}
+		} else if different {
+			if err := ms.WritePath(inputPath, output); err != nil {
+				return err
 			}
 		}
 	}

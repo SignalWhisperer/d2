@@ -135,6 +135,11 @@ func Run(ctx context.Context, ms *xmain.State) (err error) {
 		return err
 	}
 
+	overwriteFlag, err := ms.Opts.Bool("D2_FMT_OVERWRITE", "overwrite", "W", false, "overwrite the files with their formatted self instead of outputting to stdout.")
+	if err != nil {
+		return err
+	}
+
 	noXMLTagFlag, err := ms.Opts.Bool("D2_NO_XML_TAG", "no-xml-tag", "", false, "omit XML tag (<?xml ...?>) from output SVG files. Useful when generating SVGs for direct HTML embedding")
 	if err != nil {
 		return err
@@ -186,7 +191,7 @@ func Run(ctx context.Context, ms *xmain.State) (err error) {
 			themesCmd(ctx, ms)
 			return nil
 		case "fmt":
-			return fmtCmd(ctx, ms, *checkFlag)
+			return fmtCmd(ctx, ms, *checkFlag, *overwriteFlag)
 		case "play":
 			return playCmd(ctx, ms)
 		case "validate":
